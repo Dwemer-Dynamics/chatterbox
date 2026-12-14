@@ -53,10 +53,22 @@ echo "Chatterbox will use port $CHATTERBOX_PORT."
 echo "XTTS remains on port 8020."
 echo ""
 
+# chatterbox-tts pins numpy<1.26, which has no Python 3.13 wheels; Debian 13's python3 is 3.13.
+if [ ! -x /usr/local/bin/ddistro_python311 ]; then
+    echo "Update DwemerDistro, then install Chatterbox again."
+    exit 1
+fi
+PYTHON311="$(/usr/local/bin/ddistro_python311)"
+if [ -e "$VENV_DIR/bin/python" ] &&
+   [ "$("$VENV_DIR/bin/python" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null)" != "3.11" ]; then
+    echo "Rebuilding the Chatterbox environment with Python 3.11."
+    rm -rf "$VENV_DIR"
+fi
+
 # Create virtual environment if it doesn't exist
 if [ ! -d "$VENV_DIR" ]; then
     echo "Creating Python virtual environment..."
-    python3 -m venv venv
+    "$PYTHON311" -m venv venv
 else
     echo "Virtual environment already exists."
 fi
@@ -66,11 +78,14 @@ source venv/bin/activate
 
 # Use DwemerDistro's validated CUDA selection; otherwise keep this environment CPU-only.
 pytorch_gpu_available() {
-    local cuda_home
+    local cuda_home capability
 
     [ -r /var/lib/dwemerdistro/cuda-selection.env ] || return 1
     grep -qx 'CUDA_PYTORCH_SUPPORTED=1' /var/lib/dwemerdistro/cuda-selection.env || return 1
-    cuda_home="$(sed -n 's|^CUDA_HOME=\(/usr/local/cuda-\(12\.8\|13\.0\)\)$|\1|p' /var/lib/dwemerdistro/cuda-selection.env | head -n 1)"
+    # chatterbox-tts pins torch 2.6, which has no kernels for RTX 50-series (compute capability 10+) GPUs.
+    capability="$(sed -n 's/^CUDA_COMPUTE_CAPABILITY=//p' /var/lib/dwemerdistro/cuda-selection.env | head -n 1)"
+    [ "${capability%%.*}" -lt 10 ] 2>/dev/null || return 1
+    cuda_home="$(sed -n 's#^CUDA_HOME=\(/usr/local/cuda-\(12\.8\|13\.0\|13\.1\)\)$#\1#p' /var/lib/dwemerdistro/cuda-selection.env | head -n 1)"
     [ -n "$cuda_home" ] && [ -x "$cuda_home/bin/nvcc" ]
 }
 

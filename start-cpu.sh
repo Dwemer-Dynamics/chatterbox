@@ -7,9 +7,10 @@ VENV_DIR="$REPO_DIR/venv"
 
 cd "$REPO_DIR"
 
-# Create virtual environment if it doesn't exist
-if [ ! -d "$VENV_DIR" ]; then
-    python3 -m venv venv
+# Only the installer can build a working venv; an empty one made here could never start the server.
+if [ ! -x "$VENV_DIR/bin/python" ]; then
+    echo "Chatterbox is not installed (no venv). Install it again from the DwemerDistro launcher."
+    exit 1
 fi
 
 # Activate virtual environment

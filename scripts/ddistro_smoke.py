@@ -6,10 +6,15 @@ import os
 import sys
 
 import fastapi  # noqa: F401
+import perth
 import torch
 import torchaudio  # noqa: F401
 import uvicorn  # noqa: F401
 from chatterbox.tts_turbo import ChatterboxTurboTTS  # noqa: F401
+
+# perth hides a failed import of its watermarker behind None, and the model cannot load without it.
+if perth.PerthImplicitWatermarker is None:
+    raise SystemExit("resemble-perth's watermarker failed to import.")
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import voice_management  # noqa: F401

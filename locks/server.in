@@ -1,2 +1,4 @@
 fastapi
 uvicorn
+# resemble-perth imports pkg_resources, which setuptools 81 removed.
+setuptools<81

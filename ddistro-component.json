@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "chatterbox",
+  "name": "Chatterbox",
+  "python": "3.11",
+  "venv": "venv",
+  "variants": {
+    "cu126": {"lock": "locks/cu126.txt"},
+    "cpu": {"lock": "locks/cpu.txt"}
+  },
+  "package": true,
+  "modes": {
+    "gpu": {"start": "start-gpu.sh", "variants": ["cu126"]},
+    "cpu": {"start": "start-cpu.sh", "variants": ["cpu"]}
+  },
+  "default_mode": {"gpu": "gpu", "cpu": "cpu"},
+  "smoke": ["scripts/ddistro_smoke.py"],
+  "port": 8023,
+  "port_file": ".dwemerdistro-port",
+  "legacy_port": 8020,
+  "health": "/health",
+  "data": ["voices"]
+}
